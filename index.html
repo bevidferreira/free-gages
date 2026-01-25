@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chef Virtual - O Que Tem na Geladeira?</title>
+    <style>
+        :root {
+            --primary: #ff6b6b;
+            --secondary: #4ecdc4;
+            --dark: #2d3436;
+            --light: #f7f9fc;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--light);
+            color: var(--dark);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        header {
+            background-color: var(--primary);
+            color: white;
+            width: 100%;
+            padding: 2rem 0;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        h1 { margin: 0; font-size: 2.5rem; }
+        p { margin-top: 10px; opacity: 0.9; }
+
+        main {
+            width: 90%;
+            max-width: 800px;
+            margin-top: 2rem;
+            padding-bottom: 3rem;
+        }
+
+        /* Área de Input */
+        .input-area {
+            background: white;
+            padding: 2rem;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        input[type="text"] {
+            flex-grow: 1;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--secondary);
+        }
+
+        button.add-btn {
+            background-color: var(--secondary);
+            color: white;
+            border: none;
+            padding: 0 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: transform 0.1s;
+        }
+
+        button.add-btn:active { transform: scale(0.98); }
+
+        /* Lista de Tags */
+        .tags-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            min-height: 40px;
+        }
+
+        .tag {
+            background-color: #eee;
+            padding: 5px 12px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+        }
+
+        .tag span {
+            cursor: pointer;
+            color: #ff4757;
+            font-weight: bold;
+        }
+
+        .search-btn {
+            background-color: var(--dark);
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        .search-btn:hover { opacity: 0.9; }
+
+        /* Resultados */
+        .results-area {
+            margin-top: 3rem;
+        }
+
+        .section-title {
+            border-left: 5px solid var(--primary);
+            padding-left: 15px;
+            margin-bottom: 20px;
+        }
+
+        .recipe-card {
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.2s;
+        }
+
+        .recipe-card:hover { transform: translateY(-5px); }
+
+        .recipe-header {
+            background-color: var(--primary);
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .match-badge {
+            background-color: white;
+            color: var(--primary);
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+
+        .recipe-body {
+            padding: 20px;
+        }
+
+        .recipe-ingredients {
+            color: #666;
+            font-style: italic;
+            margin-bottom: 15px;
+        }
+
+        .missing-ingredients {
+            color: #e84118;
+            font-size: 0.9rem;
+            margin-top: 10px;
+        }
+        
+        .no-results {
+            text-align: center;
+            color: #888;
+            font-size: 1.2rem;
+            margin-top: 2rem;
+        }
+
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>🍳 Chef Virtual</h1>
+    <p>Adicione seus ingredientes e descubra o que cozinhar!</p>
+</header>
+
+<main>
+    <!-- Área de Inserção -->
+    <div class="input-area">
+        <div class="input-group">
+            <input type="text" id="ingredientInput" placeholder="Ex: ovo, farinha, leite, tomate..." onkeypress="handleEnter(event)">
+            <button class="add-btn" onclick="addIngredient()">Adicionar</button>
+        </div>
+        
+        <div class="tags-container" id="tagsList">
+            <!-- Tags aparecerão aqui -->
+        </div>
+
+        <button class="search-btn" onclick="findRecipes()">🔍 Encontrar Melhores Receitas</button>
+    </div>
+
+    <!-- Área de Resultados -->
+    <div class="results-area">
+        <h2 class="section-title">Top 5 Receitas Sugeridas</h2>
+        <div id="recipesContainer">
+            <div class="no-results">Adicione ingredientes e clique em buscar para ver receitas.</div>
+        </div>
+    </div>
+</main>
+
+<script>
+    // --- BANCO DE DADOS MOCK (Simulado) ---
+    const recipeDatabase = [
+        {
+            name: "Omelete Simples",
+            ingredients: ["ovo", "sal", "pimenta", "queijo", "manteiga"],
+            instructions: "Bata os ovos, tempere e frite na manteiga com queijo."
+        },
+        {
+            name: "Panqueca Americana",
+            ingredients: ["farinha", "leite", "ovo", "açúcar", "fermento", "manteiga"],
+            instructions: "Misture tudo até ficar homogêneo e frite em frigideira untada."
+        },
+        {
+            name: "Macarrão Alho e Óleo",
+            ingredients: ["macarrão", "alho", "óleo", "sal", "pimenta"],
+            instructions: "Cozinhe o macarrão. Frite o alho no óleo e misture."
+        },
+        {
+            name: "Bolo de Cenoura",
+            ingredients: ["cenoura", "ovo", "óleo", "açúcar", "farinha", "fermento", "chocolate"],
+            instructions: "Bata cenoura, ovos e óleo. Misture os secos. Asse por 40min."
+        },
+        {
+            name: "Salada Caprese",
+            ingredients: ["tomate", "queijo", "manjericão", "azeite", "sal"],
+            instructions: "Corte tomate e queijo em fatias. Intercale e tempere."
+        },
+        {
+            name: "Arroz Frito",
+            ingredients: ["arroz", "ovo", "cebola", "cenoura", "ervilha", "shoyu"],
+            instructions: "Frite os vegetais e ovo, adicione arroz cozido e shoyu."
+        },
+        {
+            name: "Mousse de Limão",
+            ingredients: ["leite condensado", "creme de leite", "limão"],
+            instructions: "Bata tudo no liquidificador e leve à geladeira."
+        },
+        {
+            name: "Brigadeiro",
+            ingredients: ["leite condensado", "chocolate", "manteiga"],
+            instructions: "Misture tudo na panela em fogo baixo até desgrudar."
+        },
+        {
+            name: "Purê de Batata",
+            ingredients: ["batata", "leite", "manteiga", "sal"],
+            instructions: "Cozinhe e amasse as batatas. Misture leite e manteiga no fogo."
+        },
+        {
+            name: "Sanduíche de Frango",
+            ingredients: ["pão", "frango", "maionese", "alface", "tomate"],
+            instructions: "Monte o sanduíche com frango desfiado e salada."
+        }
+    ];
+
+    // --- LÓGICA DO APP ---
+    
+    let myIngredients = [];
+
+    // Adicionar ingrediente ao pressionar Enter
+    function handleEnter(e) {
+        if(e.key === 'Enter') addIngredient();
+    }
+
+    // Adicionar ingrediente à lista
+    function addIngredient() {
+        const input = document.getElementById('ingredientInput');
+        const value = input.value.trim().toLowerCase();
+
+        if (value && !myIngredients.includes(value)) {
+            myIngredients.push(value);
+            renderTags();
+            input.value = '';
+            input.focus();
+        } else if (myIngredients.includes(value)) {
+            alert("Você já adicionou este ingrediente!");
+        }
+    }
+
+    // Remover ingrediente
+    function removeIngredient(ingredient) {
+        myIngredients = myIngredients.filter(item => item !== ingredient);
+        renderTags();
+    }
+
+    // Renderizar as tags visuais
+    function renderTags() {
+        const container = document.getElementById('tagsList');
+        container.innerHTML = '';
+
+        myIngredients.forEach(ing => {
+            const tag = document.createElement('div');
+            tag.className = 'tag';
+            tag.innerHTML = `${ing} <span onclick="removeIngredient('${ing}')">&times;</span>`;
+            container.appendChild(tag);
+        });
+    }
+
+    // Lógica principal de busca e ranqueamento
+    function findRecipes() {
+        if (myIngredients.length === 0) {
+            alert("Adicione pelo menos um ingrediente!");
+            return;
+        }
+
+        // 1. Calcular Matches para cada receita
+        const scoredRecipes = recipeDatabase.map(recipe => {
+            // Conta quantos ingredientes da receita o usuário tem
+            const matches = recipe.ingredients.filter(recipeIng => 
+                myIngredients.some(userIng => recipeIng.includes(userIng) || userIng.includes(recipeIng))
+            );
+            
+            // Calcula ingredientes que faltam
+            const missing = recipe.ingredients.filter(recipeIng => 
+                !myIngredients.some(userIng => recipeIng.includes(userIng) || userIng.includes(recipeIng))
+            );
+
+            return {
+                ...recipe,
+                score: matches.length, // Pontuação baseada na quantidade de ingredientes que tenho
+                missing: missing
+            };
+        });
+
+        // 2. Filtrar receitas que tenham pelo menos 1 match
+        const filteredRecipes = scoredRecipes.filter(r => r.score > 0);
+
+        // 3. Ordenar: Quem tem mais matches primeiro, depois quem tem menos ingredientes faltando
+        filteredRecipes.sort((a, b) => {
+            if (b.score === a.score) {
+                return a.missing.length - b.missing.length; // Desempate: quem precisa de menos compras
+            }
+            return b.score - a.score;
+        });
+
+        // 4. Pegar TOP 5
+        const top5 = filteredRecipes.slice(0, 5);
+
+        renderResults(top5);
+    }
+
+    // Renderizar os cards de receita
+    function renderResults(recipes) {
+        const container = document.getElementById('recipesContainer');
+        container.innerHTML = '';
+
+        if (recipes.length === 0) {
+            container.innerHTML = '<div class="no-results">Nenhuma receita encontrada com esses ingredientes :( <br> Tente adicionar ingredientes básicos como sal, óleo, ovo ou farinha.</div>';
+            return;
+        }
+
+        recipes.forEach(recipe => {
+            const totalIngredients = recipe.ingredients.length;
+            const userHas = recipe.score;
+            
+            const html = `
+                <div class="recipe-card">
+                    <div class="recipe-header">
+                        <h3>${recipe.name}</h3>
+                        <span class="match-badge">Você tem ${userHas}/${totalIngredients} itens</span>
+                    </div>
+                    <div class="recipe-body">
+                        <p class="recipe-ingredients"><strong>Ingredientes necessários:</strong> ${recipe.ingredients.join(', ')}</p>
+                        <p><strong>Modo de preparo:</strong> ${recipe.instructions}</p>
+                        ${recipe.missing.length > 0 
+                            ? `<p class="missing-ingredients">⚠ <strong>Falta comprar:</strong> ${recipe.missing.join(', ')}</p>` 
+                            : '<p style="color:green; font-weight:bold;">✅ Você tem tudo!</p>'}
+                    </div>
+                </div>
+            `;
+            container.innerHTML += html;
+        });
+    }
+</script>
+
+</body>
+  </html>
